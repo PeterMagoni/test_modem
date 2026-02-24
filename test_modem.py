@@ -30,7 +30,7 @@ def run_modem_test(password, port="COM8", baud_rate="115200", script_path="test_
             ps_command,
             capture_output=True,
             text=True,
-            timeout=60
+            timeout=25
         )
         
         output = result.stdout + result.stderr
@@ -93,8 +93,8 @@ Esempi:
     parser.add_argument(
         "--delay",
         type=float,
-        default=2.0,
-        help="Delay in secondi tra i test (default: 2.0)"
+        default=0.5,
+        help="Delay in secondi tra i test (default: 0.5)"
     )
     parser.add_argument(
         "--verbose",

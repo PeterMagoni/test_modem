@@ -2,19 +2,19 @@
 param(
     [string]$PortName = "COM8",
     [int]$BaudRate = 115200,
-    [string]$Password = "2000"
+    [string]$Password = "0000"
 )
 
 $port = New-Object System.IO.Ports.SerialPort($PortName, $BaudRate, "None", 8, "One")
-$port.ReadTimeout = 2500
-$port.WriteTimeout = 2500
+$port.ReadTimeout = 1000
+$port.WriteTimeout = 1000
 $port.DtrEnable = $true
 $port.RtsEnable = $true
 
 function Send-Command {
     param(
         [Parameter(Mandatory = $true)][string]$Cmd,
-        [int]$DelayMs = 900
+        [int]$DelayMs = 400
     )
 
     Write-Host "`n[TX] $Cmd" -ForegroundColor Cyan
@@ -58,7 +58,7 @@ try {
         Write-Host "`n--- Wake-up tentativo $retry/5 ---" -ForegroundColor Yellow
         $port.DiscardInBuffer()
         $port.Write("at`r")
-        Start-Sleep -Milliseconds 1500
+        Start-Sleep -Milliseconds 500
 
         $wakeResp = ""
         if ($port.BytesToRead -gt 0) {
@@ -78,14 +78,14 @@ try {
             Write-Host "[FLUSH] Risposta non valida, svuoto buffer..." -ForegroundColor DarkGray
             $port.DiscardInBuffer()
         }
-        Start-Sleep -Seconds 3
+        Start-Sleep -Milliseconds 500
     }
     if (-not $wakeOk) {
         throw "Modem non risponde al wake-up dopo 5 tentativi. Verificare cavo/porta/alimentazione."
     }
 
     # === FASE 2: LOGIN ===
-    $login = Send-Command -Cmd "at#login=$Password" -DelayMs 1200
+    $login = Send-Command -Cmd "at#login=$Password" -DelayMs 800
     if ($login -notmatch "OK") {
         throw "Login fallito. Verificare password D07."
     }
@@ -105,11 +105,11 @@ try {
 
     Write-Host "`n--- Test I/O rapido ---" -ForegroundColor Yellow
     Send-Command -Cmd "out1=1"
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 200
     Send-Command -Cmd "out1=0"
 
     Write-Host "`n--- Dump mappa completa (può essere lungo) ---" -ForegroundColor Yellow
-    Send-Command -Cmd "at#rm" -DelayMs 1800 | Out-Null
+    Send-Command -Cmd "at#rm" -DelayMs 1000 | Out-Null
 
     Write-Host "`nDiagnostica completata." -ForegroundColor White -BackgroundColor DarkGreen
 }
@@ -127,7 +127,7 @@ finally {
             # 1) Disattiva trace mode e aspetta conferma
             $port.DiscardInBuffer()
             $port.Write("at#troff`r")
-            Start-Sleep -Milliseconds 1000
+            Start-Sleep -Milliseconds 400
             if ($port.BytesToRead -gt 0) {
                 $troffResp = $port.ReadExisting()
                 Write-Host "[RX] $troffResp" -ForegroundColor Green
@@ -136,7 +136,7 @@ finally {
             # 2) Logout esplicito: chiude la sessione di login sul modem
             $port.DiscardInBuffer()
             $port.Write("at#logout`r")
-            Start-Sleep -Milliseconds 1500
+            Start-Sleep -Milliseconds 800
             if ($port.BytesToRead -gt 0) {
                 $logoutResp = $port.ReadExisting()
                 Write-Host "[RX logout] $logoutResp" -ForegroundColor Green
@@ -145,7 +145,7 @@ finally {
             # 3) Svuota buffer e aspetta che il modem torni idle
             $port.DiscardInBuffer()
             $port.DiscardOutBuffer()
-            Start-Sleep -Milliseconds 2000
+            Start-Sleep -Milliseconds 800
 
             # 4) Chiudi porta
             $port.Close()
